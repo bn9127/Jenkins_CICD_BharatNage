@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jenkins CI/CD — Full-Stack EC2 Deployment</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 40px 20px; }
+    .container { max-width: 640px; margin: auto; background: #1e293b; padding: 28px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.45); }
+    .badge { display: inline-block; background: #2563eb; padding: 4px 10px; border-radius: 6px; font-size: 12px; margin-bottom: 12px; }
+    h1 { margin-top: 0; color: #38bdf8; }
+    label { display: block; margin-top: 12px; font-weight: bold; }
+    input, select { width: 100%; padding: 10px; margin-top: 6px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; box-sizing: border-box; }
+    button { margin-top: 18px; width: 100%; padding: 12px; background: #22c55e; border: none; border-radius: 6px; color: #052e16; font-weight: bold; font-size: 15px; cursor: pointer; }
+    pre { background: #0f172a; padding: 12px; border-radius: 6px; overflow-x: auto; color: #a7f3d0; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <span class="badge">Automated via Jenkins CI/CD & PM2 on AWS EC2</span>
+    <h1>Full-Stack DevOps Portal</h1>
+    <p>Express Frontend (Port 3000) &rarr; Flask Backend (Port 5000)</p>
+    <form id="regForm">
+      <label>Full Name</label>
+      <input type="text" id="name" placeholder="Bharat Nage" required />
+      <label>Email Address</label>
+      <input type="email" id="email" placeholder="bharat@example.com" required />
+      <label>DevOps Role</label>
+      <select id="role">
+        <option value="CI/CD Automation Engineer">CI/CD Automation Engineer</option>
+        <option value="Cloud DevOps Engineer">Cloud DevOps Engineer</option>
+        <option value="Site Reliability Engineer">Site Reliability Engineer</option>
+      </select>
+      <button type="submit">Submit Registration</button>
+    </form>
+    <h3>API Response</h3>
+    <pre id="output">Ready...</pre>
+  </div>
+  <script>
+    document.getElementById("regForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById("name").value,
+        email: document.getElementById("email").value,
+        role: document.getElementById("role").value
+      };
+      const res = await fetch("/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      document.getElementById("output").textContent = JSON.stringify(data, null, 2);
+    });
+  </script>
+</body>
+</html>

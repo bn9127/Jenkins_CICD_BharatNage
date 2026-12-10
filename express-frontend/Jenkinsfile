@@ -1,0 +1,71 @@
+pipeline {
+    agent any
+
+    environment {
+        APP_DIR = "/var/www/express-frontend"
+        PORT = "3000"
+        BACKEND_URL = "http://127.0.0.1:5000"
+    }
+
+    stages {
+        stage('Checkout Code') {
+            steps {
+                echo 'Pulling latest Express Frontend code from GitHub...'
+                checkout scm
+            }
+        }
+
+        stage('Install Node Dependencies') {
+            steps {
+                echo 'Installing npm dependencies for Express Frontend...'
+                sh '''
+                    mkdir -p ${APP_DIR}
+                    cp -r ./* ${APP_DIR}/
+                    cd ${APP_DIR}
+                    npm install --production
+                '''
+            }
+        }
+
+        stage('Run Frontend Tests') {
+            steps {
+                echo 'Running Express Frontend smoke tests...'
+                sh '''
+                    cd ${APP_DIR}
+                    npm test
+                '''
+            }
+        }
+
+        stage('Deploy & Restart Service') {
+            steps {
+                echo 'Restarting Express Frontend via PM2...'
+                sh '''
+                    cd ${APP_DIR}
+                    PORT=3000 BACKEND_URL="http://127.0.0.1:5000" pm2 restart express-frontend --update-env || \
+                    PORT=3000 BACKEND_URL="http://127.0.0.1:5000" pm2 start server.js --name express-frontend
+                    pm2 save
+                '''
+            }
+        }
+
+        stage('Health Verification') {
+            steps {
+                echo 'Verifying Express Frontend /health endpoint...'
+                sh '''
+                    sleep 2
+                    curl -f http://127.0.0.1:3000/health
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Express Frontend CI/CD Pipeline completed successfully!'
+        }
+        failure {
+            echo 'Express Frontend CI/CD Pipeline failed!'
+        }
+    }
+}

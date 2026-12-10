@@ -1,0 +1,74 @@
+pipeline {
+    agent any
+
+    environment {
+        APP_DIR = "/var/www/flask-backend"
+        VENV_DIR = "/var/www/flask-backend/venv"
+        PORT = "5000"
+        FLASK_ENV = "production"
+    }
+
+    stages {
+        stage('Checkout Code') {
+            steps {
+                echo 'Pulling latest Flask Backend code from GitHub...'
+                checkout scm
+            }
+        }
+
+        stage('Install Python Dependencies') {
+            steps {
+                echo 'Setting up virtual environment and installing requirements.txt...'
+                sh '''
+                    mkdir -p ${APP_DIR}
+                    cp -r ./* ${APP_DIR}/
+                    cd ${APP_DIR}
+                    python3 -m venv ${VENV_DIR}
+                    ${VENV_DIR}/bin/pip install --upgrade pip
+                    ${VENV_DIR}/bin/pip install -r requirements.txt
+                '''
+            }
+        }
+
+        stage('Run Automated Tests') {
+            steps {
+                echo 'Running pytest unit tests for Flask API...'
+                sh '''
+                    cd ${APP_DIR}
+                    ${VENV_DIR}/bin/pytest -v
+                '''
+            }
+        }
+
+        stage('Deploy & Restart Service') {
+            steps {
+                echo 'Restarting Flask Backend process via PM2...'
+                sh '''
+                    cd ${APP_DIR}
+                    pm2 describe flask-backend > /dev/null 2>&1 && pm2 restart flask-backend || \
+                    pm2 start "${VENV_DIR}/bin/gunicorn --bind 0.0.0.0:5000 app:app" --name flask-backend
+                    pm2 save
+                '''
+            }
+        }
+
+        stage('Health Verification') {
+            steps {
+                echo 'Verifying Flask Backend /health endpoint...'
+                sh '''
+                    sleep 2
+                    curl -f http://127.0.0.1:5000/health
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Flask Backend CI/CD Pipeline completed successfully!'
+        }
+        failure {
+            echo 'Flask Backend CI/CD Pipeline failed. Check console output.'
+        }
+    }
+}
